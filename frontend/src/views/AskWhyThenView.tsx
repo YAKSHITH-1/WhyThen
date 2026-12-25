@@ -24,6 +24,7 @@ import { CitationDrawer } from '../components/common/CitationDrawer'
 import { searchService } from '../services/searchService'
 import { AskRequest, AskResponse, SourceCitation, AnswerMode } from '../types/query'
 import { extractErrorMessage, formatDate } from '../lib/utils'
+import logoMark from '../assets/logo-mark.png'
 
 interface ChatMessage {
   id: string
@@ -208,19 +209,19 @@ export const AskWhyThenView: React.FC = () => {
 
           <div className="flex items-center gap-3">
             {/* Quick Creature Switcher in header */}
-            <div className="flex items-center gap-1 p-1 rounded-full bg-slate-900/90 border border-slate-800 text-xs">
+            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
               {(
                 [
-                  { id: 'jellyfish', label: 'Jellyfish', color: 'bg-fuchsia-500' },
+                  { id: 'jellyfish', label: 'Jellyfish', color: 'bg-fuchsia-400' },
                   { id: 'dragonfly', label: 'Dragonfly', color: 'bg-emerald-400' },
                 ] as const
               ).map((item) => (
                 <button
                   key={item.id}
                   onClick={() => setCreatureType(item.id)}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                     creatureType === item.id
-                      ? 'glass-surface-active'
+                      ? 'bg-slate-800 text-white border border-slate-700'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -232,9 +233,9 @@ export const AskWhyThenView: React.FC = () => {
 
             <button
               onClick={() => setMessages([])}
-              className="btn-pill-dark !py-1.5 !px-3.5 !text-xs"
+              className="btn-secondary !py-1 !px-2.5 !text-xs"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+              <RotateCcw className="w-3 h-3 text-slate-400" />
               <span>Canvas Mode</span>
             </button>
           </div>
@@ -243,15 +244,12 @@ export const AskWhyThenView: React.FC = () => {
 
       {/* 3. Main Stage */}
       {messages.length === 0 ? (
-        /* HERO VIEW: Matching the user's video with centered greeting, glowing emblem, and search bar */
+        /* HERO VIEW: Clean centered greeting, minimalist emblem, and search bar */
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6 min-h-0 pointer-events-none">
           <div className="w-full max-w-2xl flex flex-col items-center space-y-6 pointer-events-auto">
-            {/* Glowing WhyThen Decision Emblem */}
-            <div className="relative group cursor-pointer">
-              <div className="absolute -inset-1.5 bg-gradient-to-r from-blue-600 via-fuchsia-500 to-indigo-600 rounded-full blur-md opacity-40 group-hover:opacity-75 transition duration-500 animate-pulse" />
-              <div className="relative w-16 h-16 rounded-full bg-slate-950/90 border border-slate-700/80 flex items-center justify-center shadow-2xl backdrop-blur-md">
-                <Sparkles className="w-7 h-7 text-blue-400" />
-              </div>
+            {/* Minimalist WhyThen Decision Emblem */}
+            <div className="w-14 h-14 rounded-2xl bg-[#f9faf4] border border-slate-700/80 flex items-center justify-center overflow-hidden p-2 shadow-lg">
+              <img src={logoMark} alt="WhyThen Logo" className="w-full h-full object-contain" />
             </div>
 
             {/* Dynamic Contextual Greeting */}
@@ -264,8 +262,8 @@ export const AskWhyThenView: React.FC = () => {
               </p>
             </div>
 
-            {/* Centered Glassmorphic Command Search Bar */}
-            <div className="w-full bg-slate-900/80 backdrop-blur-2xl border border-slate-700/70 rounded-2xl shadow-2xl shadow-black/80 hover:border-slate-600/90 transition-all p-4 space-y-3">
+            {/* Centered Command Search Bar */}
+            <div className="w-full bg-slate-900/90 border border-slate-800 rounded-xl shadow-xl hover:border-slate-700/80 transition-colors p-4 space-y-3">
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
@@ -293,14 +291,14 @@ export const AskWhyThenView: React.FC = () => {
                 {/* Bottom Row inside search bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
                   <div className="flex items-center gap-2">
-                    {/* Mode Selector Pill */}
-                    <div className="flex items-center rounded-full bg-slate-950/80 p-1 border border-slate-800 text-xs gap-1">
+                    {/* Mode Selector */}
+                    <div className="flex items-center rounded-lg bg-slate-950 border border-slate-800 p-0.5 text-xs gap-1">
                       <button
                         type="button"
                         onClick={() => setAnswerMode('standard')}
-                        className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                        className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                           answerMode === 'standard'
-                            ? 'btn-pill-light !py-1 !px-3 !text-xs'
+                            ? 'bg-slate-800 text-white border border-slate-700 shadow-xs'
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
@@ -309,9 +307,9 @@ export const AskWhyThenView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setAnswerMode('decision_history')}
-                        className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                        className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                           answerMode === 'decision_history'
-                            ? 'btn-pill-light !py-1 !px-3 !text-xs'
+                            ? 'bg-slate-800 text-white border border-slate-700 shadow-xs'
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
@@ -320,9 +318,9 @@ export const AskWhyThenView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setAnswerMode('unfinished_plans')}
-                        className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                        className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                           answerMode === 'unfinished_plans'
-                            ? 'btn-pill-light !py-1 !px-3 !text-xs'
+                            ? 'bg-slate-800 text-white border border-slate-700 shadow-xs'
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
@@ -334,15 +332,15 @@ export const AskWhyThenView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowFilters(!showFilters)}
-                      className="btn-pill-dark !py-1.5 !px-3 !text-xs"
+                      className="btn-secondary !py-1 !px-2.5 !text-xs"
                     >
-                      <Filter className="w-3 h-3" />
+                      <Filter className="w-3 h-3 text-slate-400" />
                       <span>Filters</span>
                       {showFilters ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </button>
                   </div>
 
-                  {/* Circular Up-Arrow Send Button matching the video */}
+                  {/* Send Button */}
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] text-slate-500 font-mono hidden sm:inline">
                       ↵ Enter
@@ -350,16 +348,18 @@ export const AskWhyThenView: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isLoading || !question.trim()}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
-                        question.trim() && !isLoading
-                          ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/30 scale-100 hover:scale-105 active:scale-95'
-                          : 'bg-slate-800/80 text-slate-500 cursor-not-allowed'
-                      }`}
+                      className="btn-primary !py-1.5 !px-3"
                     >
                       {isLoading ? (
-                        <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Thinking...</span>
+                        </>
                       ) : (
-                        <ArrowUp className="w-4 h-4" />
+                        <>
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Ask</span>
+                        </>
                       )}
                     </button>
                   </div>
@@ -367,7 +367,7 @@ export const AskWhyThenView: React.FC = () => {
 
                 {/* Collapsible Temporal Filters */}
                 {showFilters && (
-                  <div className="p-3 bg-slate-950/90 border border-slate-800 rounded-xl grid grid-cols-1 sm:grid-cols-3 gap-3 animate-in fade-in duration-150">
+                  <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-3 animate-in fade-in duration-150">
                     <div>
                       <label className="block text-[10px] font-medium text-slate-400 mb-1">
                         Date From
@@ -376,7 +376,7 @@ export const AskWhyThenView: React.FC = () => {
                         type="date"
                         value={dateFrom}
                         onChange={(e) => setDateFrom(e.target.value)}
-                        className="w-full text-xs p-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-200"
+                        className="w-full text-xs p-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-200"
                       />
                     </div>
                     <div>
@@ -387,7 +387,7 @@ export const AskWhyThenView: React.FC = () => {
                         type="date"
                         value={dateTo}
                         onChange={(e) => setDateTo(e.target.value)}
-                        className="w-full text-xs p-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-200"
+                        className="w-full text-xs p-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-200"
                       />
                     </div>
                     <div>
@@ -399,7 +399,7 @@ export const AskWhyThenView: React.FC = () => {
                         value={project}
                         onChange={(e) => setProject(e.target.value)}
                         placeholder="e.g. backend"
-                        className="w-full text-xs p-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-200 placeholder:text-slate-500"
+                        className="w-full text-xs p-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-200 placeholder:text-slate-500"
                       />
                     </div>
                   </div>
@@ -422,12 +422,12 @@ export const AskWhyThenView: React.FC = () => {
                       setAnswerMode(eq.mode)
                       handleSubmit(eq.text, eq.mode)
                     }}
-                    className="p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] hover:border-white/[0.22] text-left transition-all group backdrop-blur-md flex items-center justify-between shadow-sm active:scale-[0.99]"
+                    className="p-3 rounded-lg bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/80 hover:border-slate-700 text-left transition-colors group flex items-center justify-between shadow-xs"
                   >
                     <span className="text-xs text-slate-300 group-hover:text-white line-clamp-1 pr-2">
                       {eq.text}
                     </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.08] text-slate-200 border border-white/15 shrink-0">
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800 shrink-0">
                       {eq.tag}
                     </span>
                   </button>
@@ -599,32 +599,32 @@ export const AskWhyThenView: React.FC = () => {
             ))}
           </div>
 
-          {/* Floating Bottom Follow-up Input Bar */}
+          {/* Follow-up Input Bar */}
           <div className="fixed bottom-5 inset-x-0 z-20 flex justify-center px-4 pointer-events-none">
-            <div className="w-full max-w-2xl glass-surface-active !rounded-full p-2 pointer-events-auto shadow-2xl">
+            <div className="w-full max-w-2xl bg-slate-900/95 border border-slate-800 rounded-xl shadow-xl p-2 pointer-events-auto backdrop-blur-md">
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
                   handleSubmit()
                 }}
-                className="flex items-center gap-2 pl-3"
+                className="flex items-center gap-2 pl-2"
               >
                 <input
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask a follow-up question..."
-                  className="flex-1 bg-transparent px-2 py-1.5 text-sm text-white placeholder:text-slate-400 focus:outline-none"
+                  className="flex-1 bg-transparent px-2 py-1.5 text-xs text-white placeholder:text-slate-400 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={isLoading || !question.trim()}
-                  className="w-9 h-9 rounded-full bg-white text-slate-950 hover:bg-slate-100 disabled:opacity-40 disabled:bg-white/20 disabled:text-white flex items-center justify-center transition-all shrink-0 shadow-md"
+                  className="btn-primary !py-1.5 !px-3"
                 >
                   {isLoading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin text-slate-950" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   ) : (
-                    <ArrowUp className="w-4 h-4 text-slate-950" />
+                    <Send className="w-3.5 h-3.5" />
                   )}
                 </button>
               </form>

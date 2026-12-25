@@ -22,21 +22,21 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-200 rounded-xl bg-slate-50/50',
+        'flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-800 rounded-xl bg-slate-900/30',
         className
       )}
     >
-      <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 mb-3">
+      <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 mb-3 shadow-xs">
         <Icon className="w-6 h-6" />
       </div>
-      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      <p className="text-xs text-slate-500 max-w-sm mt-1 mb-4 leading-relaxed">
+      <h3 className="text-sm font-semibold text-slate-200">{title}</h3>
+      <p className="text-xs text-slate-400 max-w-sm mt-1 mb-4 leading-relaxed">
         {description}
       </p>
       {actionLabel && onAction && (
         <button
           onClick={onAction}
-          className="inline-flex items-center justify-center px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors shadow-2xs"
+          className="btn-primary !text-xs !py-1.5 !px-3.5"
         >
           {actionLabel}
         </button>

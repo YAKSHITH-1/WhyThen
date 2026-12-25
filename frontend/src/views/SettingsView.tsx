@@ -128,7 +128,7 @@ export const SettingsView: React.FC = () => {
     initialSettings && settingsData && initialSettings.embedding_model !== settingsData.embedding_model
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
+    <div className="flex-1 flex flex-col min-w-0 bg-[#07090e] text-slate-100">
       <Header
         title="Settings & System Diagnostics"
         subtitle="Manage local model endpoints, storage paths, RAG retrieval weights, and system health"
@@ -137,15 +137,15 @@ export const SettingsView: React.FC = () => {
       <div className="p-8 max-w-5xl mx-auto w-full space-y-6">
         {/* Status Messages */}
         {error && (
-          <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+          <div className="p-4 bg-rose-950/60 border border-rose-800/80 rounded-xl text-xs text-rose-300 flex items-center gap-2 animate-in fade-in duration-200">
+            <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <div className="p-4 bg-emerald-950/60 border border-emerald-800/80 rounded-xl text-xs text-emerald-300 flex items-center gap-2 animate-in fade-in duration-200">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
@@ -158,17 +158,17 @@ export const SettingsView: React.FC = () => {
         ) : (
           <form onSubmit={handleSave} className="space-y-6">
             {/* 1. Inference & Embedding Models */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Cpu className="w-4 h-4 text-blue-600" />
-                <h3 className="text-sm font-semibold text-slate-900">
+            <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-6 space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+                <Cpu className="w-4 h-4 text-blue-400" />
+                <h3 className="text-sm font-semibold text-slate-100">
                   Local Inference & Embeddings
                 </h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Ollama Host URL
                   </label>
                   <input
@@ -176,15 +176,15 @@ export const SettingsView: React.FC = () => {
                     value={settingsData.ollama_base_url}
                     onChange={(e) => handleChange('ollama_base_url', e.target.value)}
                     placeholder="http://localhost:11434"
-                    className="w-full text-xs p-2 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full text-xs p-2.5 font-mono bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Endpoint of your local Ollama instance.
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Ollama LLM Model
                   </label>
                   <input
@@ -192,28 +192,28 @@ export const SettingsView: React.FC = () => {
                     value={settingsData.llm_model}
                     onChange={(e) => handleChange('llm_model', e.target.value)}
                     placeholder="llama3.2"
-                    className="w-full text-xs p-2 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full text-xs p-2.5 font-mono bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Installed model tag (e.g. <code className="bg-slate-100 px-1 rounded">llama3.2</code>, <code className="bg-slate-100 px-1 rounded">mistral</code>).
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Installed model tag (e.g. <code className="bg-slate-800 text-slate-300 px-1 rounded font-mono">llama3.2</code>, <code className="bg-slate-800 text-slate-300 px-1 rounded font-mono">mistral</code>).
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Embedding Model (HuggingFace / SentenceTransformers)
                   </label>
                   <select
                     value={settingsData.embedding_model}
                     onChange={(e) => handleChange('embedding_model', e.target.value)}
-                    className="w-full text-xs p-2 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full text-xs p-2.5 font-mono bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   >
                     <option value="all-MiniLM-L6-v2">all-MiniLM-L6-v2 (384-dim, fast, default)</option>
                     <option value="BAAI/bge-small-en-v1.5">BAAI/bge-small-en-v1.5 (384-dim)</option>
                     <option value="all-mpnet-base-v2">all-mpnet-base-v2 (768-dim, high quality)</option>
                   </select>
                   {hasEmbeddingChanged && (
-                    <p className="text-[11px] text-amber-600 mt-1 flex items-center gap-1 font-medium">
+                    <p className="text-[11px] text-amber-400 mt-1 flex items-center gap-1 font-medium">
                       <AlertTriangle className="w-3.5 h-3.5" />
                       Changing embedding model requires reindexing all chunks.
                     </p>
@@ -221,7 +221,7 @@ export const SettingsView: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Top-K Retrieved Chunks
                   </label>
                   <input
@@ -230,9 +230,9 @@ export const SettingsView: React.FC = () => {
                     max={50}
                     value={settingsData.top_k}
                     onChange={(e) => handleChange('top_k', parseInt(e.target.value) || 5)}
-                    className="w-full text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full text-xs p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Number of context chunks injected into the synthesis prompt.
                   </p>
                 </div>
@@ -240,47 +240,47 @@ export const SettingsView: React.FC = () => {
             </div>
 
             {/* 2. Storage Paths & Application Defaults */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <HardDrive className="w-4 h-4 text-purple-600" />
-                <h3 className="text-sm font-semibold text-slate-900">
+            <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-6 space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+                <HardDrive className="w-4 h-4 text-purple-400" />
+                <h3 className="text-sm font-semibold text-slate-100">
                   Storage Paths & Preferences
                 </h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Default Knowledge Base Folder
                   </label>
                   <input
                     type="text"
                     value={settingsData.knowledge_base_dir}
                     onChange={(e) => handleChange('knowledge_base_dir', e.target.value)}
-                    className="w-full text-xs p-2 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 font-mono bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Default folder scanned during one-click indexing.
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Upload Destination Directory
                   </label>
                   <input
                     type="text"
                     value={settingsData.upload_dir}
                     onChange={(e) => handleChange('upload_dir', e.target.value)}
-                    className="w-full text-xs p-2 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 font-mono bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Sandbox location for files uploaded through the web UI.
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Application Timezone
                   </label>
                   <input
@@ -288,9 +288,9 @@ export const SettingsView: React.FC = () => {
                     value={settingsData.timezone}
                     onChange={(e) => handleChange('timezone', e.target.value)}
                     placeholder="UTC"
-                    className="w-full text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Timezone for event date normalization.
                   </p>
                 </div>
@@ -298,17 +298,17 @@ export const SettingsView: React.FC = () => {
             </div>
 
             {/* 3. Advanced RAG Tuning */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Sliders className="w-4 h-4 text-emerald-600" />
-                <h3 className="text-sm font-semibold text-slate-900">
+            <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-6 space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+                <Sliders className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-semibold text-slate-100">
                   Advanced RAG Retrieval Tuning
                 </h3>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Chunk Size (characters)
                   </label>
                   <input
@@ -319,13 +319,13 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       handleChange('chunk_size', parseInt(e.target.value) || 500)
                     }
-                    className="w-full text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Default: 500 characters</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Default: 500 characters</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Chunk Overlap (characters)
                   </label>
                   <input
@@ -336,13 +336,13 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       handleChange('chunk_overlap', parseInt(e.target.value) || 80)
                     }
-                    className="w-full text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Default: 80 characters</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Default: 80 characters</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Relevance Cutoff Threshold
                   </label>
                   <input
@@ -354,13 +354,13 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       handleChange('relevance_threshold', parseFloat(e.target.value) || 0.2)
                     }
-                    className="w-full text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Default: 0.20</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Default: 0.20</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Semantic Weight
                   </label>
                   <input
@@ -372,13 +372,13 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       handleChange('semantic_weight', parseFloat(e.target.value) || 0.5)
                     }
-                    className="w-full text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Weight for vector similarity</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Weight for vector similarity</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Keyword (BM25) Weight
                   </label>
                   <input
@@ -390,13 +390,13 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       handleChange('keyword_weight', parseFloat(e.target.value) || 0.3)
                     }
-                    className="w-full text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Weight for lexical BM25</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Weight for lexical BM25</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Temporal Weight
                   </label>
                   <input
@@ -408,54 +408,54 @@ export const SettingsView: React.FC = () => {
                     onChange={(e) =>
                       handleChange('temporal_weight', parseFloat(e.target.value) || 0.2)
                     }
-                    className="w-full text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full text-xs p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Weight for recency bias</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Weight for recency bias</p>
                 </div>
               </div>
             </div>
 
             {/* 4. System Status & Diagnostics (Read-Only) */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-                <Database className="w-4 h-4 text-slate-600" />
-                <h3 className="text-sm font-semibold text-slate-900">
+            <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-6 space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+                <Database className="w-4 h-4 text-slate-400" />
+                <h3 className="text-sm font-semibold text-slate-100">
                   System Diagnostics & Health
                 </h3>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-500 font-medium block">App Version</span>
-                  <span className="font-mono text-slate-900 font-semibold">
+                  <span className="text-slate-400 font-medium block">App Version</span>
+                  <span className="font-mono text-slate-100 font-semibold">
                     {health?.version || '0.1.0'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-medium block">SQLite Status</span>
-                  <span className="font-medium text-emerald-700 flex items-center gap-1 mt-0.5 capitalize">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-slate-400 font-medium block">SQLite Status</span>
+                  <span className="font-medium text-emerald-400 flex items-center gap-1 mt-0.5 capitalize">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                     {health?.database || 'connected'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-medium block">Ollama Engine</span>
+                  <span className="text-slate-400 font-medium block">Ollama Engine</span>
                   <span
                     className={`font-medium flex items-center gap-1 mt-0.5 capitalize ${
-                      health?.ollama === 'connected' ? 'text-emerald-700' : 'text-amber-700'
+                      health?.ollama === 'connected' ? 'text-emerald-400' : 'text-amber-400'
                     }`}
                   >
                     {health?.ollama === 'connected' ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                     ) : (
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                     )}
                     {health?.ollama || 'checking...'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-medium block">Indexed Memory</span>
-                  <span className="text-slate-900 font-semibold">
+                  <span className="text-slate-400 font-medium block">Indexed Memory</span>
+                  <span className="text-slate-100 font-semibold">
                     {summary?.total_documents || 0} docs ({summary?.total_chunks || 0} chunks)
                   </span>
                 </div>
@@ -463,12 +463,12 @@ export const SettingsView: React.FC = () => {
             </div>
 
             {/* Actions Bar */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between pt-4 border-t border-slate-800">
               <button
                 type="button"
                 onClick={() => setShowManualReindexModal(true)}
                 disabled={reindexing}
-                className="btn-pill-light !text-amber-700 !border-amber-200 hover:!bg-amber-50"
+                className="btn-secondary !text-amber-400 !border-amber-900/60 hover:!bg-amber-950/30"
               >
                 {reindexing ? (
                   <>
@@ -486,7 +486,7 @@ export const SettingsView: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="btn-pill-dark"
+                className="btn-primary"
               >
                 {saving ? (
                   <>

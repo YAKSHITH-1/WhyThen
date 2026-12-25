@@ -9,10 +9,10 @@ interface StatusBadgeProps {
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) => {
   const styles: Record<DocumentStatus, string> = {
-    indexed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    modified: 'bg-blue-50 text-blue-700 border-blue-200',
-    removed: 'bg-amber-50 text-amber-700 border-amber-200',
-    failed: 'bg-rose-50 text-rose-700 border-rose-200',
+    indexed: 'bg-emerald-950/50 text-emerald-300 border-emerald-800/60',
+    modified: 'bg-blue-950/50 text-blue-300 border-blue-800/60',
+    removed: 'bg-amber-950/50 text-amber-300 border-amber-800/60',
+    failed: 'bg-rose-950/50 text-rose-300 border-rose-800/60',
   }
 
   const labels: Record<DocumentStatus, string> = {
@@ -25,7 +25,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) =
   return (
     <span
       className={cn(
-        'inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border uppercase tracking-wider',
+        'inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono font-medium border uppercase tracking-wider',
         styles[status] || styles.indexed,
         className
       )}

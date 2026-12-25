@@ -239,14 +239,14 @@ export const KnowledgeSourcesView: React.FC = () => {
   const totalPages = Math.ceil(totalDocs / pageSize) || 1
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
+    <div className="flex-1 flex flex-col min-w-0 bg-[#07090e] text-slate-100">
       <Header
         title="Knowledge Sources"
         subtitle="Manage personal notes directories, upload documents, and inspect real-time indexing status"
         actions={
           <button
             onClick={() => fetchDocuments(page * pageSize)}
-            className="btn-pill-light"
+            className="btn-secondary !text-xs !py-1.5 !px-3"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh</span>
@@ -260,25 +260,25 @@ export const KnowledgeSourcesView: React.FC = () => {
           <div
             className={`p-4 rounded-xl border text-xs flex items-center justify-between gap-3 animate-in fade-in duration-200 ${
               bannerMessage.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                ? 'bg-emerald-950/60 border-emerald-800/80 text-emerald-300'
                 : bannerMessage.type === 'error'
-                ? 'bg-rose-50 border-rose-200 text-rose-800'
-                : 'bg-blue-50 border-blue-200 text-blue-800'
+                ? 'bg-rose-950/60 border-rose-800/80 text-rose-300'
+                : 'bg-blue-950/60 border-blue-800/80 text-blue-300'
             }`}
           >
             <div className="flex items-center gap-2">
               {bannerMessage.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
               ) : bannerMessage.type === 'error' ? (
-                <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
               ) : (
-                <Clock className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                <Clock className="w-4 h-4 text-blue-400 flex-shrink-0" />
               )}
               <span>{bannerMessage.text}</span>
             </div>
             <button
               onClick={() => setBannerMessage(null)}
-              className="text-slate-400 hover:text-slate-600 p-1 rounded"
+              className="text-slate-400 hover:text-slate-200 p-1 rounded transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -288,15 +288,15 @@ export const KnowledgeSourcesView: React.FC = () => {
         {/* 1. Ingestion Control Cards (Folder Scan & File Upload) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Card A: Folder Scanner */}
-          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-2xs flex flex-col justify-between">
+          <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2.5 mb-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700/80 text-blue-400 flex items-center justify-center">
                   <FolderSearch className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Local Folder Scanner</h3>
-                  <p className="text-xs text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-100">Local Folder Scanner</h3>
+                  <p className="text-xs text-slate-400">
                     Scan directory of Markdown (.md) and text (.txt) notes
                   </p>
                 </div>
@@ -304,7 +304,7 @@ export const KnowledgeSourcesView: React.FC = () => {
 
               <form onSubmit={handleStartFolderScan} className="mt-4 space-y-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
                     Folder Path (Relative or Approved Absolute)
                   </label>
                   <input
@@ -313,9 +313,9 @@ export const KnowledgeSourcesView: React.FC = () => {
                     onChange={(e) => setFolderPath(e.target.value)}
                     placeholder="e.g. sample_notes"
                     disabled={isScanningFolder}
-                    className="w-full text-xs p-2.5 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full text-xs p-2.5 font-mono bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-700 placeholder-slate-600"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Incremental indexing skips unchanged files automatically based on SHA-256 hashes.
                   </p>
                 </div>
@@ -323,7 +323,7 @@ export const KnowledgeSourcesView: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isScanningFolder || !folderPath.trim()}
-                  className="w-full btn-pill-dark !py-2.5"
+                  className="w-full btn-primary !py-2.5 disabled:opacity-40 disabled:pointer-events-none"
                 >
                   {isScanningFolder ? (
                     <>
@@ -342,21 +342,21 @@ export const KnowledgeSourcesView: React.FC = () => {
 
             {/* Folder Ingestion Progress Bar */}
             {folderJobStatus && (
-              <div className="mt-4 pt-4 border-t border-slate-100 text-xs space-y-1.5">
-                <div className="flex items-center justify-between text-slate-600 font-medium">
+              <div className="mt-4 pt-4 border-t border-slate-800 text-xs space-y-1.5">
+                <div className="flex items-center justify-between text-slate-400 font-medium">
                   <span className="capitalize">Status: {folderJobStatus.status}</span>
                   <span>
                     {folderJobStatus.processed_files} / {folderJobStatus.total_files} files
                   </span>
                 </div>
-                <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all duration-300 ${
                       folderJobStatus.status === 'completed'
                         ? 'bg-emerald-500'
                         : folderJobStatus.status === 'failed'
                         ? 'bg-rose-500'
-                        : 'bg-blue-600'
+                        : 'bg-blue-500'
                     }`}
                     style={{
                       width: `${
@@ -374,29 +374,29 @@ export const KnowledgeSourcesView: React.FC = () => {
           </div>
 
           {/* Card B: Multi-File Upload */}
-          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-2xs flex flex-col justify-between">
+          <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2.5 mb-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700/80 text-emerald-400 flex items-center justify-center">
                   <UploadCloud className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Upload Files</h3>
-                  <p className="text-xs text-slate-500">
-                    Upload individual notes directly into managed storage (<code className="bg-slate-100 px-1 py-0.5 rounded">data/uploads</code>)
+                  <h3 className="text-sm font-semibold text-slate-100">Upload Files</h3>
+                  <p className="text-xs text-slate-400">
+                    Upload individual notes directly into managed storage (<code className="bg-slate-800 text-slate-300 px-1 py-0.5 rounded font-mono">data/uploads</code>)
                   </p>
                 </div>
               </div>
 
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-4 p-5 border-2 border-dashed border-slate-200 hover:border-emerald-300 rounded-xl bg-slate-50/50 hover:bg-emerald-50/20 cursor-pointer transition-all text-center"
+                className="mt-4 p-5 border-2 border-dashed border-slate-800 hover:border-slate-700 rounded-xl bg-slate-950/40 hover:bg-slate-900/40 cursor-pointer transition-all text-center"
               >
-                <UploadCloud className="w-7 h-7 text-slate-400 mx-auto mb-2" />
-                <p className="text-xs font-semibold text-slate-800">
+                <UploadCloud className="w-7 h-7 text-slate-500 mx-auto mb-2" />
+                <p className="text-xs font-semibold text-slate-200">
                   Click to select Markdown or Text files
                 </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   Supported formats: .md, .txt (max 25MB each)
                 </p>
                 <input
@@ -415,12 +415,12 @@ export const KnowledgeSourcesView: React.FC = () => {
 
               {selectedFiles.length > 0 && (
                 <div className="mt-3 flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-700">
+                  <span className="font-medium text-slate-300">
                     {selectedFiles.length} file(s) selected
                   </span>
                   <button
                     onClick={() => setSelectedFiles([])}
-                    className="text-slate-400 hover:text-slate-600 text-[11px]"
+                    className="text-slate-400 hover:text-slate-200 text-[11px]"
                   >
                     Clear selection
                   </button>
@@ -433,7 +433,7 @@ export const KnowledgeSourcesView: React.FC = () => {
                 type="button"
                 onClick={handleStartUpload}
                 disabled={isUploading || selectedFiles.length === 0}
-                className="w-full btn-pill-dark !py-2.5"
+                className="w-full btn-primary !py-2.5 disabled:opacity-40 disabled:pointer-events-none"
               >
                 {isUploading ? (
                   <>
@@ -450,21 +450,21 @@ export const KnowledgeSourcesView: React.FC = () => {
 
               {/* Upload Progress Bar */}
               {uploadJobStatus && (
-                <div className="mt-4 pt-4 border-t border-slate-100 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between text-slate-600 font-medium">
+                <div className="mt-4 pt-4 border-t border-slate-800 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between text-slate-400 font-medium">
                     <span className="capitalize">Status: {uploadJobStatus.status}</span>
                     <span>
                       {uploadJobStatus.processed_files} / {uploadJobStatus.total_files} files
                     </span>
                   </div>
-                  <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                     <div
                       className={`h-full transition-all duration-300 ${
                         uploadJobStatus.status === 'completed'
                           ? 'bg-emerald-500'
                           : uploadJobStatus.status === 'failed'
                           ? 'bg-rose-500'
-                          : 'bg-emerald-600'
+                          : 'bg-emerald-500'
                       }`}
                       style={{
                         width: `${
@@ -484,17 +484,17 @@ export const KnowledgeSourcesView: React.FC = () => {
         </div>
 
         {/* 2. Documents Management Table */}
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
-          <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden">
+          <div className="p-5 border-b border-slate-800 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-slate-100">
                 Indexed Memory Documents ({totalDocs})
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5">
                 Full list of documents registered in SQLite and vectorized in ChromaDB
               </p>
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-400">
               Page {page + 1} of {totalPages}
             </div>
           </div>
@@ -504,7 +504,7 @@ export const KnowledgeSourcesView: React.FC = () => {
               <TableSkeleton rows={6} />
             </div>
           ) : tableError ? (
-            <div className="p-6 text-center text-xs text-rose-600">
+            <div className="p-6 text-center text-xs text-rose-400">
               Failed to load documents: {tableError}
             </div>
           ) : documents.length === 0 ? (
@@ -519,7 +519,7 @@ export const KnowledgeSourcesView: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50/75 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+                  <tr className="bg-slate-950/60 border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-5">Document / Title</th>
                     <th className="py-3 px-5">File Path</th>
                     <th className="py-3 px-3">Type</th>
@@ -529,25 +529,25 @@ export const KnowledgeSourcesView: React.FC = () => {
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-800/60">
                   {documents.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-slate-50/80 transition-colors group">
-                      <td className="py-3.5 px-5 font-medium text-slate-900">
+                    <tr key={doc.id} className="hover:bg-slate-800/30 transition-colors group">
+                      <td className="py-3.5 px-5 font-medium text-slate-200">
                         <div className="flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors flex-shrink-0" />
+                          <FileText className="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors flex-shrink-0" />
                           <span className="truncate max-w-xs">{doc.title || doc.filename}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-5 font-mono text-slate-500 text-[11px] truncate max-w-sm">
+                      <td className="py-3.5 px-5 font-mono text-slate-400 text-[11px] truncate max-w-sm">
                         {doc.path}
                       </td>
                       <td className="py-3.5 px-3 uppercase text-[10px] font-mono text-slate-500">
                         {doc.file_type}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
                         {formatDate(doc.document_date)}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">
                         {formatDateTime(doc.ingested_at)}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
@@ -557,7 +557,7 @@ export const KnowledgeSourcesView: React.FC = () => {
                         <button
                           onClick={() => setDocToDelete(doc)}
                           title="Delete document and associated chunks"
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                          className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded-md transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -570,7 +570,7 @@ export const KnowledgeSourcesView: React.FC = () => {
           )}
 
           {/* Pagination bar */}
-          <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-600">
+          <div className="p-4 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between text-xs text-slate-400">
             <span>
               Showing {documents.length > 0 ? page * pageSize + 1 : 0} to{' '}
               {Math.min((page + 1) * pageSize, totalDocs)} of {totalDocs} entries
@@ -579,7 +579,7 @@ export const KnowledgeSourcesView: React.FC = () => {
               <button
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
-                className="btn-pill-light !py-1 !px-3"
+                className="btn-secondary !py-1 !px-3 disabled:opacity-40 disabled:pointer-events-none"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 Previous
@@ -587,7 +587,7 @@ export const KnowledgeSourcesView: React.FC = () => {
               <button
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                 disabled={page >= totalPages - 1}
-                className="btn-pill-light !py-1 !px-3"
+                className="btn-secondary !py-1 !px-3 disabled:opacity-40 disabled:pointer-events-none"
               >
                 Next
                 <ChevronRight className="w-3.5 h-3.5" />

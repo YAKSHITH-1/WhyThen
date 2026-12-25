@@ -635,8 +635,7 @@ export const AsciiCanvas: React.FC<AsciiCanvasProps> = ({
         ctx.translate(creature.x, creature.y)
         ctx.rotate(creature.angle)
 
-        ctx.shadowBlur = 8
-        ctx.shadowColor = creature.colorTheme.glow
+        ctx.shadowBlur = 0
 
         // Draw Creature Body Particles
         creature.particles.forEach((p) => {
@@ -748,23 +747,24 @@ export const AsciiCanvas: React.FC<AsciiCanvasProps> = ({
       {/* Top Selector Bar (Only Jellyfish and Dragonfly) */}
       {showControls && (
         <div className="absolute top-4 inset-x-0 z-20 flex items-center justify-between px-6 pointer-events-none">
-          {/* Creature Type Pills: Jellyfish & Dragonfly */}
-          <div className="flex items-center gap-1.5 p-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/60 shadow-xl pointer-events-auto">
+          {/* Creature Type Segmented Control */}
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-900/90 border border-slate-800 shadow-xs pointer-events-auto">
             {(
               [
-                { id: 'jellyfish', label: 'Jellyfish', color: 'bg-fuchsia-500' },
+                { id: 'jellyfish', label: 'Jellyfish', color: 'bg-fuchsia-400' },
                 { id: 'dragonfly', label: 'Dragonfly', color: 'bg-emerald-400' },
               ] as const
             ).map((item) => (
               <button
                 key={item.id}
                 onClick={() => onCreatureChange?.(item.id)}
-                className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium transition-all ${creatureType === item.id
-                    ? 'glass-surface-active'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                  }`}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  creatureType === item.id
+                    ? 'bg-slate-800 text-white border border-slate-700/80 shadow-xs'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent'
+                }`}
               >
-                <span className={`w-2 h-2 rounded-full ${item.color} ${creatureType === item.id ? 'animate-pulse' : 'opacity-60'}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${item.color}`} />
                 {item.label}
               </button>
             ))}
@@ -774,21 +774,21 @@ export const AsciiCanvas: React.FC<AsciiCanvasProps> = ({
           <div className="relative pointer-events-auto">
             <button
               onClick={() => setTweakMenuOpen(!tweakMenuOpen)}
-              className="btn-pill-dark !py-1.5 !px-3.5 !text-xs"
+              className="btn-secondary !py-1.5 !px-3"
             >
               <span>⚙ Tweaks</span>
             </button>
 
             {/* Tweaks Popover */}
             {tweakMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 p-4 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl text-xs space-y-4 z-30 animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="absolute right-0 mt-2 w-64 p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-xl text-xs space-y-4 z-30 animate-in fade-in slide-in-from-top-2 duration-150">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <span className="font-semibold text-slate-200">Simulation Controls</span>
                   <button
                     onClick={() => setIsPaused(!isPaused)}
-                    className="btn-pill-light !py-1 !px-2.5 !text-[10px]"
+                    className="btn-primary !py-0.5 !px-2 !text-[10px]"
                   >
-                    {isPaused ? ' Resume' : ' Pause'}
+                    {isPaused ? '▶ Resume' : '⏸ Pause'}
                   </button>
                 </div>
 
