@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Hybrid RAG (Dense Vectors + SQLite FTS5 BM25 + Temporal Reranking) &middot; On-Device Privacy &middot; Verifiable Citations &middot; FastAPI + React
+  Hybrid RAG (Dense Vectors + SQLite FTS5 BM25 + Cross-Encoder + Temporal Reranking) &middot; On-Device Privacy &middot; Verifiable Citations &middot; FastAPI + React
 </p>
 
 ---
@@ -17,10 +17,14 @@
 ## Table of Contents
 
 - [Overview](#overview)
+- [How WhyThen Works in 4 Simple Steps](#how-whythen-works-in-4-simple-steps)
 - [Why WhyThen Differs from Standard RAG](#why-whythen-differs-from-standard-rag)
 - [Key Features](#key-features)
 - [Application Screens](#application-screens)
-- [Architecture](#architecture)
+- [Architecture and Diagrams](#architecture-and-diagrams)
+- [Determinism, Schemas, and Retries](#determinism-schemas-and-retries)
+- [Monitoring and Observability](#monitoring-and-observability)
+- [Performance and Benchmarks](#performance-and-benchmarks)
 - [Technology Stack](#technology-stack)
 - [Project Structure](#project-structure)
 - [Prerequisites](#prerequisites)
@@ -39,9 +43,20 @@
 
 ## Overview
 
-WhyThen searches and reconstructs personal notes, meeting logs, and architecture decision records (ADRs) across time. Instead of treating documents as an undated flat text corpus, it recovers what was decided, when it happened, why it was chosen, and whether earlier decisions were later confirmed, revised, or superseded.
+WhyThen searches and reconstructs personal notes, meeting logs, and architecture decision records (ADRs) across time. Instead of treating documents as an undated soup of text, it recovers what was decided, when it happened, why it was chosen, and whether earlier decisions were later confirmed, revised, or superseded.
 
-All storage, embeddings, full-text search, and default LLM inference run locally on your machine using SQLite, ChromaDB, Sentence Transformers (`all-MiniLM-L6-v2`), and Ollama (`llama3.2` by default). No external API key is required for local operation.
+All storage, embeddings, full-text search, cross-encoder re-ranking, and default LLM inference run locally on your machine using SQLite, ChromaDB, Sentence Transformers (`all-MiniLM-L6-v2` and `cross-encoder/ms-marco-MiniLM-L-6-v2`), and Ollama (`llama3.2` by default). No external API key is required for local operation.
+
+---
+
+## How WhyThen Works in 4 Simple Steps
+
+1. **Ingest**: Point WhyThen to a local notes folder or upload files. It hashes each file with SHA-256 (skipping unchanged files), splits notes by Markdown heading, extracts dates, and saves text in SQLite + FTS5 alongside vector embeddings in ChromaDB.
+2. **Retrieve and Re-rank**: When you ask a question, WhyThen searches both meaning (ChromaDB vectors) and exact keywords (SQLite FTS5 BM25), merges them with Reciprocal Rank Fusion, filters by date bounds if provided, and jointly scores the top 20 candidates with a local neural cross-encoder blended with temporal fit.
+3. **Ground and Answer**: The top-5 verified chunks are passed to your local LLM (`llama3.2` via Ollama). WhyThen checks which `[chunk_id]` citations appear in the answer, attaches a coverage badge, and explicitly abstains if your notes lack evidence.
+4. **Trace Decisions Over Time**: In the Decision Timeline view, chronologically ordered chunks are classified into `initial_choice`, `confirms`, `revises`, `supersedes`, `unfinished_plan`, or `proposal` — without guessing relationships from date order alone.
+
+![WhyThen 6-Stage Hybrid RAG Pipeline](docs/benchmarks/figures/hybrid_reranking_pipeline.png)
 
 ---
 
@@ -49,25 +64,28 @@ All storage, embeddings, full-text search, and default LLM inference run locally
 
 | Capability | Standard Cloud RAG | WhyThen |
 | :--- | :--- | :--- |
-| Temporal awareness | Treats all chunks as contemporaneous | Extracts frontmatter and in-text event dates (`high`, `medium`, `low` confidence), supports date bounds, and applies temporal fit reranking |
-| Retrieval strategy | Pure vector or basic keyword search | Dense cosine search (ChromaDB) + sparse BM25 lexical search (SQLite FTS5) + Reciprocal Rank Fusion (`k = 60`) + weighted temporal reranking |
-| Decision lineage | Flat text summarization | Reconstructs chronological decision milestones with explicit relationship states (`initial_choice`, `confirms`, `revises`, `supersedes`, `unfinished_plan`, `proposal`) |
-| Grounding and abstention | Frequently guesses when evidence is weak | Validates cited `[chunk_id]` references against retrieved sources, attaches coverage badges, and explicitly abstains when notes lack evidence |
-| Sync reliability | Vector index can drift from source records | SQLite is authoritative with `vector_synced` tracking and automatic startup reconciliation against ChromaDB |
-| Privacy boundary | Sends notes to third-party APIs | Runs locally by default with anonymized ChromaDB telemetry disabled and directory/upload sandboxing |
+| Temporal awareness | Treats all chunks as contemporaneous | Extracts frontmatter and in-text event dates (`high`, `medium`, `low` confidence), supports hard date bounds, and blends temporal fit |
+| Retrieval and ranking | Single vector or keyword lookup | Dense cosine search (ChromaDB) + sparse BM25 (SQLite FTS5) + RRF (`k = 60`) + neural cross-encoder (`ms-marco-MiniLM-L-6-v2`) + `TemporalReranker` |
+| Decision lineage | Flat summarization | Reconstructs chronological milestones with explicit relationship states (`initial_choice`, `confirms`, `revises`, `supersedes`, `unfinished_plan`, `proposal`) |
+| Grounding and abstention | Guesses when context is missing | Validates `[chunk_id]` citations against retrieved sources, attaches coverage badges, and drops irrelevant noise before generation |
+| Sync reliability | Vector index can drift from DB | SQLite is authoritative with `vector_synced` tracking and automatic startup reconciliation against ChromaDB |
+| Performance visibility | Opaque latency | Built-in `LLMUsageMetrics`, `GET /api/metrics`, Prometheus export, structured JSON logs with `X-Request-ID`, and benchmark suite |
+| Determinism & retries | Unvalidated `json.loads()` on stochastic output | `temperature=0.0` + `seed=42`, JSON-schema constrained decoding, strict Pydantic validation, transport backoff, and repair retries |
+| Privacy boundary | Sends notes to cloud APIs | Runs locally by default with anonymized ChromaDB telemetry disabled and filesystem/upload sandboxing |
 
 ---
 
 ## Key Features
 
-- **Incremental Ingestion Pipeline**: Scans local directories for `.md`, `.markdown`, `.txt`, and `.pdf` files and computes SHA-256 content hashes to skip unchanged files. Supports asynchronous folder scanning and multi-file browser uploads (`202 Accepted` with background job polling).
-- **Bi-Temporal Metadata Extraction**: Parses document dates from YAML-style frontmatter (`date: YYYY-MM-DD`) and falls back to file modification timestamps. Extracts chunk-level event dates using keyword-prefixed patterns (`Date:`, `Decided on`, `As of`, `Meeting date`, `Log for`) and general date regexes.
-- **Tri-Signal Hybrid Search**: Combines ChromaDB cosine similarity, SQLite FTS5 BM25 (`porter unicode61` tokenizer), Reciprocal Rank Fusion, and `TemporalReranker` (`0.50` semantic, `0.30` keyword, `0.20` temporal fit) with a relevance guard that prevents irrelevant chunks from ranking purely by date.
-- **Citation-Grounded Q&A**: Validates bracketed `[chunk_id]` citations against retrieved chunks and surfaces three coverage states: `Supported by Notes` (`supported`), `Partially Supported` (`partial`), and `No Direct Evidence` (`no_evidence_found`).
-- **Chronological Decision Timeline**: Orders topic-relevant chunks chronologically and classifies milestones via LLM JSON synthesis (with deterministic heuristic fallback when Ollama is unavailable or returns non-JSON output) without inferring relationships from order alone.
-- **Self-Healing Startup Reconciliation**: On every server start, `ReconciliationService` backfills SQLite chunks with `vector_synced = 0` into ChromaDB and purges orphaned vectors that no longer exist in SQLite.
-- **Fallback Modes**: Supports `ollama` (default), `openai` (optional OpenAI-compatible API), and `mock` (deterministic grounded extraction). When Ollama is unreachable, `/api/ask` falls back to grounded extraction with an explicit warning and `/api/decisions/timeline` falls back to heuristic classification.
-- **Interactive Dark-Mode Workspace**: Single-page React 19 + TypeScript application featuring five production views, a slide-over citation drawer, confirmation modals, and an interactive HTML5 Canvas ASCII simulation (Jellyfish and Dragonfly modes) on the Ask WhyThen hero screen.
+- **Incremental Ingestion Pipeline**: Scans local folders for `.md`, `.markdown`, `.txt`, and `.pdf` files using SHA-256 content hashes to skip unchanged files. Supports asynchronous folder scanning and browser multi-file uploads (`202 Accepted` with background job polling).
+- **Bi-Temporal Metadata Extraction**: Reads `date: YYYY-MM-DD` from YAML-style frontmatter (falling back to file modification time) and extracts chunk-level event dates using keyword-prefixed patterns (`Date:`, `Decided on`, `As of`, `Meeting date`, `Log for`) and general date regexes.
+- **Hybrid Search + Neural Cross-Encoder**: Combines ChromaDB cosine similarity, SQLite FTS5 BM25 (`porter unicode61` tokenizer), Reciprocal Rank Fusion (`k = 60`), and `cross-encoder/ms-marco-MiniLM-L-6-v2` (with automatic `activation_fn` detection to avoid double-sigmoiding and graceful offline fallback).
+- **Temporal Reranker with Noise Guard and Rescue**: Blends cross-encoder probability, hybrid score, and temporal fit (`0.48 CE + 0.32 Hybrid + 0.20 Date` by default). Filters unrelated noise while rescuing strongly relevant cross-encoder matches whose bi-encoder score was marginal.
+- **Citation-Grounded Q&A**: Validates bracketed `[chunk_id]` citations against retrieved chunks and surfaces three coverage badges: `Supported by Notes` (`supported`), `Partially Supported` (`partial`), and `No Direct Evidence` (`no_evidence_found`).
+- **Chronological Decision Timeline**: Orders topic-relevant chunks chronologically and synthesizes milestones using schema-constrained JSON decoding (`LLMDecisionTimelineOutput`, `extra="forbid"`, `YYYY-MM-DD` validation, `DecisionRelation` enum) with bounded validation-feedback retries before falling back deterministically to structural/semantic heuristics.
+- **Self-Healing Startup Reconciliation**: On startup, `ReconciliationService` backfills SQLite chunks marked `vector_synced = 0` into ChromaDB and purges orphaned vectors removed from SQLite.
+- **Monitoring, Observability, and Benchmarking**: Correlates every request with `X-Request-ID`, emits structured JSON logs, tracks rolling latency/token/retry/schema-pass-rate telemetry in `MetricsRegistry`, exposes `GET /api/metrics` and `GET /api/metrics/prometheus`, and includes `scripts/benchmark_inference.py`.
+- **Interactive Dark-Mode Workspace**: Single-page React 19 + TypeScript UI featuring five views, a slide-over citation drawer, confirmation modals, and an interactive HTML5 Canvas ASCII simulation (Jellyfish and Dragonfly modes) on the Ask WhyThen screen.
 
 ---
 
@@ -105,35 +123,40 @@ Configures the local Ollama host URL, LLM tag, embedding model (`all-MiniLM-L6-v
 
 ---
 
-## Architecture
+## Architecture and Diagrams
+
+### 1. System Architecture Overview
 
 ```mermaid
 flowchart LR
     subgraph Sources["Local Sources"]
-        FS["Local Folder (.md, .txt, .pdf)"]
-        UP["Browser Upload (data/uploads)"]
+        FS["Local Folder<br/>(.md, .txt, .pdf)"]
+        UP["Browser Upload<br/>(data/uploads)"]
     end
 
     subgraph Ingest["Ingestion Pipeline"]
-        SEC["Security Sandbox<br/>(validate_safe_directory / sanitize)"]
-        SCAN["SHA-256 Scanner &amp; Diff"]
+        SEC["Security Sandbox<br/>(path check + sanitize)"]
+        SCAN["SHA-256 Diff Scanner"]
         PARSE["Parser + Heading Chunker<br/>+ Date Extraction"]
-        EMB["Sentence Transformers<br/>(all-MiniLM-L6-v2)"]
+        EMB["Bi-Encoder<br/>(all-MiniLM-L6-v2)"]
     end
 
-    subgraph Storage["Local Storage"]
+    subgraph Storage["Authoritative Local Storage"]
         SQL["SQLite (WAL)<br/>documents, chunks, chunks_fts, ingestion_jobs"]
         VEC["ChromaDB (cosine HNSW)<br/>whythen_chunks"]
     end
 
-    subgraph Retrieval["Search and Synthesis"]
-        HYB["Dense + FTS5 BM25<br/>+ RRF (k=60) + TemporalReranker"]
-        QA["AnswerGenerator<br/>(Citation check &amp; Abstention)"]
-        TL["DecisionTimelineBuilder<br/>(JSON synthesis / Heuristic fallback)"]
-        LLM["Ollama (llama3.2) / OpenAI / Mock"]
+    subgraph Retrieval["Retrieval, Reranking &amp; Synthesis"]
+        HYB["Dense + FTS5 BM25<br/>+ RRF (k=60)"]
+        CE["Cross-Encoder<br/>(ms-marco-MiniLM-L-6-v2)"]
+        RR["TemporalReranker<br/>+ Relevance Guard"]
+        QA["AnswerGenerator<br/>(Citations + Abstention)"]
+        TL["DecisionTimelineBuilder<br/>(Schema + Repair / Fallback)"]
+        LLM["Ollama (llama3.2)<br/>format=schema, temp=0, seed=42"]
+        OBS["Observability<br/>(JSON logs, /api/metrics, Prometheus)"]
     end
 
-    subgraph Client["Frontend (React 19 + Vite)"]
+    subgraph Client["React 19 + Vite UI"]
         UI["Dashboard | Ask WhyThen | Timeline | Sources | Settings"]
     end
 
@@ -145,31 +168,150 @@ flowchart LR
     UI --> HYB
     SQL --> HYB
     VEC --> HYB
-    HYB --> QA --> LLM
-    HYB --> TL --> LLM
+    HYB --> CE --> RR
+    RR --> QA --> LLM
+    SQL --> TL --> LLM
+    VEC --> TL
+    HYB -. "stage timings" .-> OBS
+    LLM -. "tokens, retries, schema rate" .-> OBS
     QA --> UI
     TL --> UI
 ```
 
-### SQLite Schema
+### 2. End-to-End Query Flow
 
-Defined in `app/storage/database.py` (with `foreign_keys = ON`, `journal_mode = WAL`, and `busy_timeout = 5000`):
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as React UI
+    participant API as FastAPI (/api/ask)
+    participant DB as ChromaDB + SQLite FTS5
+    participant CE as Cross-Encoder
+    participant RR as TemporalReranker
+    participant LLM as Ollama (llama3.2)
+
+    User->>UI: Ask question (+ optional date range)
+    UI->>API: POST /api/ask
+    API->>DB: Dense cosine search + BM25 search (pool = 20)
+    DB-->>API: Ranked candidate chunk IDs
+    API->>API: Merge via RRF (k = 60) and apply date bounds
+    API->>CE: Score (query, chunk) pairs
+    CE-->>API: Normalized probabilities [0, 1] (or None if offline)
+    API->>RR: Blend CE + Hybrid + Temporal fit, drop noise
+    RR-->>API: Top-5 grounded SourceCitations
+    API->>LLM: Context excerpts + strict citation prompt
+    LLM-->>API: Draft answer + token/latency telemetry
+    API->>API: Verify [chunk_id] citations & assign coverage badge
+    API-->>UI: AskResponse (answer, coverage, sources)
+    UI-->>User: Render answer with clickable Citation Drawer
+```
+
+### 3. Decision Relationship Classification
+
+WhyThen inspects explicit section headings and semantic cues rather than assuming a later note always revises an earlier one:
+
+```mermaid
+flowchart TD
+    CHUNK["Chronological Note Chunk<br/>(heading + text + event_date)"] --> HCHECK{"Explicit cue in heading<br/>or decision statement?"}
+    HCHECK -- "Initial Choice / first pick" --> INIT["initial_choice<br/>Baseline decision"]
+    HCHECK -- "Confirms / retains" --> CONF["confirms<br/>Re-evaluates and keeps prior choice"]
+    HCHECK -- "Revises / extends" --> REV["revises<br/>Modifies or refines an existing choice"]
+    HCHECK -- "Supersedes / replaces" --> SUP["supersedes<br/>Overrules or replaces an earlier choice"]
+    HCHECK -- "Unfinished / roadmap / pending" --> UNF["unfinished_plan<br/>Deferred post-MVP work"]
+    HCHECK -- "Candidate / alternative" --> PROP["proposal<br/>Evaluated option not yet chosen"]
+```
+
+### 4. Scoring Formula
+
+In `app/retrieval/reranker.py`, sparse BM25 scores are min-max normalized to `[0, 1]`, and `cross-encoder/ms-marco-MiniLM-L-6-v2` raw logits are mapped to `[0, 1]` via clamped sigmoid:
+
+```text
+base_relevance = 0.65 * semantic_score + 0.35 * normalized_bm25
+hybrid_base    = (0.50 * semantic_score + 0.30 * normalized_bm25) / 0.80
+
+# With cross-encoder enabled (default cross_encoder_weight = 0.60, temporal_weight = 0.20):
+content_score  = 0.60 * ce_score + 0.40 * hybrid_base
+final_score    = 0.80 * content_score + 0.20 * temporal_fit
+               = 0.48 * ce_score + 0.32 * hybrid_base + 0.20 * temporal_fit
+
+# Automatic offline/disabled fallback (when cross_encoder_scores is None):
+final_score    = 0.50 * semantic_score + 0.30 * normalized_bm25 + 0.20 * temporal_fit
+```
+
+Relevance guard rules:
+- When cross-encoder scores are available: drops chunks with `ce_score < 0.05` and `base_relevance < 0.20`; drops chunks below the bi-encoder/BM25 floor unless rescued by a strong cross-encoder match (`ce_score >= 0.35`).
+- In fallback mode: drops chunks where `base_relevance < 0.20` and `semantic_score < 0.25` and `normalized_bm25 < 0.10`.
+
+### 5. SQLite Schema
+
+Defined in `app/storage/database.py` (`foreign_keys = ON`, `journal_mode = WAL`, `busy_timeout = 5000`):
 
 - `documents`: Source path, filename, SHA-256 `content_hash`, file type, title, `document_date`, timestamps, and status (`indexed`, `modified`, `removed`, `failed`).
 - `chunks`: Chunk text, heading, optional PDF page number, extracted `event_date`, `date_confidence` (`high`, `medium`, `low`), source path, and `vector_synced` flag.
 - `chunks_fts`: FTS5 virtual table (`tokenize = 'porter unicode61'`) kept synchronized automatically via `INSERT`, `UPDATE`, and `DELETE` triggers on `chunks`.
 - `ingestion_jobs`: Tracks background folder and upload jobs (`pending`, `running`, `completed`, `failed`), progress counts, and error summaries.
 
-### Reranking Formula
+---
 
-In `app/retrieval/reranker.py`, sparse BM25 scores are min-max normalized to `[0, 1]` and combined with dense cosine similarity and temporal fit:
+## Determinism, Schemas, and Retries
 
-```text
-base_relevance = 0.65 * semantic_score + 0.35 * normalized_bm25
-final_score    = 0.50 * semantic_score + 0.30 * normalized_bm25 + 0.20 * temporal_fit
+WhyThen constrains structured LLM output at three layers instead of trusting free-form text:
+
+1. **Decoding-layer determinism**: Both Ollama and OpenAI requests default to `temperature: 0.0` and `seed: 42`. Structured calls attach the Pydantic JSON Schema (`format: schema` on Ollama; strict `response_format: {"type": "json_schema", ...}` on OpenAI).
+2. **Strict schema validation**: `LLMDecisionTimelineOutput` and `LLMDecisionMilestone` (`app/schemas/decision.py`) enforce `extra="forbid"`, non-empty required strings, the 6-state `DecisionRelation` `Literal` enum, and `YYYY-MM-DD` validation on `event_date`.
+3. **Two-tier retry & safe fallback**: Transient HTTP/timeout errors (`429`, `500`, `502`, `503`, `504`, timeouts) use exponential backoff (`WHYTHEN_LLM_MAX_RETRIES`), while unreachable local daemons (`ConnectError`) fail fast. Malformed JSON or Pydantic `ValidationError` triggers bounded validation-feedback repair retries (`WHYTHEN_LLM_SCHEMA_RETRIES`) before falling back explicitly to `_heuristic_fallback()`.
+
+```mermaid
+flowchart TD
+    REQ["generate_structured(prompt, LLMDecisionTimelineOutput)"] --> CALL["LLM Call<br/>temp=0.0, seed=42, format=schema"]
+    CALL --> NET{"Transient HTTP<br/>429/5xx or timeout?"}
+    NET -- "Yes (retries left)" --> BO["Exponential backoff<br/>retry transport"] --> CALL
+    NET -- "ConnectError / exhausted" --> FB["Explicit heuristic fallback<br/>(record used_fallback=true)"]
+    NET -- "Response received" --> PARSE["Extract JSON +<br/>model_validate(strict schema)"]
+    PARSE -- "Valid" --> OK["Return typed Pydantic object<br/>(record schema_validated=true)"]
+    PARSE -- "JSONDecodeError /<br/>ValidationError" --> CHK{"Repair retries<br/>remaining?"}
+    CHK -- "Yes" --> FIX["Append exact error + schema<br/>to repair prompt"] --> CALL
+    CHK -- "No" --> FB
 ```
 
-Chunks with `base_relevance < 0.20` (and `semantic_score < 0.25` and `normalized_bm25 < 0.10`) are filtered out so date matches alone cannot surface irrelevant notes.
+**Verified live check (`llama3.2`, 2 passes)**: Both passes validated on **attempt 1** (`schema_pass_rate: 1.0`, `0` repair retries, `0` fallbacks) and produced identical relation classifications (`initial_choice`, `confirms`). Because local CPU models can still exhibit minor phrasing variance even at `temperature=0.0` and `seed=42`, strict schema validation ensures structural and enum determinism regardless of wording drift.
+
+---
+
+## Monitoring and Observability
+
+Observability runs entirely in-process via `app/observability.py` with zero external telemetry servers required:
+
+- **Request Correlation**: FastAPI middleware generates or echoes `X-Request-ID` on every response and stores it in a `ContextVar` attached to every structured JSON log line (`http_request`, `hybrid_search`, `llm_generate`, `structured_generation_validated`, `structured_generation_retry`, `timeline_heuristic_fallback`).
+- **Rolling Metrics Registry (`MetricsRegistry`)**: Thread-safe `deque(maxlen=500)` windows track:
+  - **HTTP**: request counts, 4xx/5xx error counts, status-code breakdown, and `p50` / `p95` / `mean` / `max` latency per route.
+  - **Retrieval**: total searches, cross-encoder usage vs. fallback count, zero-hit count, and per-stage latency percentiles (`embed_ms`, `dense_ms`, `fts_ms`, `rrf_ms`, `fetch_ms`, `cross_encoder_ms`, `rerank_ms`, `total_ms`).
+  - **LLM & Structured Output**: calls by provider, errors, cumulative prompt/completion tokens, TTFT, `eval_tok_per_sec`, transport retries, `schema_pass_rate`, `repair_retries_total`, and `fallbacks_used`.
+- **Endpoints**:
+  - `GET /api/metrics` — full JSON snapshot.
+  - `GET /api/metrics/prometheus` — Prometheus text exposition format (`0.0.4`, `whythen_*` metrics) ready to scrape directly.
+
+---
+
+## Performance and Benchmarks
+
+Measured locally on **AMD Ryzen 5 5600H (12 logical threads, CPU)** with `llama3.2` (`3.2B`, `Q4_K_M`, Ollama `0.40.16`), `all-MiniLM-L6-v2`, and `cross-encoder/ms-marco-MiniLM-L-6-v2`.
+
+See the full standalone report, per-run KV-cache analysis, raw JSON data, and optimization takeaways in **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)**.
+
+| Metric | Measured Value | Notes |
+| :--- | ---: | :--- |
+| Warm retrieval total (P50 / P95) | `1,370.7 ms / 1,623.5 ms` | 20 fused candidates, cross-encoder enabled |
+| Retrieval without cross-encoder | `~95.3 ms` | Sum of non-reranker P50 stages |
+| Cross-encoder stage (P50) | `1,290.4 ms` | 93.1% of warm retrieval stage sum on CPU |
+| LLM cold load (`short_qa`) | `18.9 s` (`8.2 s` load) | First call loads `llama3.2` into RAM |
+| LLM prompt eval (uncached, CPU) | `~70–78 tok/s` | Run 1 on 717–801 prompt tokens |
+| LLM generation (steady-state CPU) | `~7.4–8.4 tok/s` | `num_predict=128`, `temperature=0.0` |
+| End-to-end RAG QA (uncached, warm model) | `27.7 s` | 801 prompt tok + 128 gen tok (TTFT `13.9 s`) |
+
+![Retrieval Pipeline Stage Breakdown](docs/benchmarks/figures/retrieval_latency_breakdown.png)
+
+![Local LLM Inference Latency and Throughput](docs/benchmarks/figures/llm_latency_and_throughput.png)
 
 ---
 
@@ -179,7 +321,7 @@ Chunks with `base_relevance < 0.20` (and `semantic_score < 0.25` and `normalized
 | :--- | :--- |
 | Backend API | Python 3.11+ (3.12 recommended), FastAPI, Uvicorn, Pydantic v2, pydantic-settings, httpx, python-multipart |
 | Storage and Search | SQLite (WAL mode + FTS5 BM25), ChromaDB (persistent local HNSW cosine collection) |
-| AI and Parsing | Sentence Transformers (`all-MiniLM-L6-v2` default), Ollama (`llama3.2` default), optional OpenAI-compatible endpoint, PyMuPDF (`pymupdf`), python-dateutil, Markdown |
+| AI and Parsing | Sentence Transformers (`all-MiniLM-L6-v2` bi-encoder + `cross-encoder/ms-marco-MiniLM-L-6-v2` reranker), Ollama (`llama3.2` default), optional OpenAI-compatible API, PyMuPDF (`pymupdf`), python-dateutil, Markdown |
 | Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router v7, Axios, Lucide React, clsx, tailwind-merge |
 | Legacy Prototype | Streamlit (`ui/streamlit_app.py`) |
 | Tooling and Testing | uv, pytest, pytest-asyncio, oxlint |
@@ -192,17 +334,18 @@ Chunks with `base_relevance < 0.20` (and `semantic_score < 0.25` and `normalized
 WhyThen/
 |-- app/
 |   |-- api/
-|   |   |-- main.py                 # FastAPI app, lifespan init/reconcile, CORS, /api router, SPA fallback
+|   |   |-- main.py                 # FastAPI app, lifespan init/reconcile, X-Request-ID middleware, CORS, SPA fallback
 |   |   |-- routes_dashboard.py     # GET /api/dashboard/summary
 |   |   |-- routes_decisions.py     # GET /api/decisions/timeline
 |   |   |-- routes_ingest.py        # Folder scan, upload, jobs, documents list & delete
+|   |   |-- routes_observability.py # GET /api/metrics, GET /api/metrics/prometheus
 |   |   |-- routes_search.py        # POST /api/search, POST /api/ask
 |   |   `-- routes_settings.py      # GET/POST /api/settings, POST /api/settings/reindex
 |   |-- decisions/
-|   |   `-- timeline.py             # LLM JSON timeline synthesis + heuristic relation classifier
+|   |   `-- timeline.py             # Schema-validated LLM synthesis + logged heuristic fallback
 |   |-- generation/
 |   |   |-- answerer.py             # Context assembly, citation validation, coverage classification
-|   |   |-- llm.py                  # Ollama, OpenAI, and deterministic mock fallback client
+|   |   |-- llm.py                  # Ollama/OpenAI/Mock client, schema decoding, backoff + repair retries, metrics
 |   |   `-- prompts.py              # QA and decision synthesis system prompts
 |   |-- ingestion/
 |   |   |-- chunker.py              # Heading-aware section splitter and overlapping word-window chunker
@@ -211,9 +354,10 @@ WhyThen/
 |   |   |-- parsers.py              # Markdown, TXT, and PDF (PyMuPDF) parsers
 |   |   `-- scanner.py              # SHA-256 incremental directory scanner
 |   |-- retrieval/
-|   |   |-- embeddings.py           # Lazy SentenceTransformer loader and encoder
+|   |   |-- cross_encoder.py        # Lazy SentenceTransformers CrossEncoder + offline fallback
+|   |   |-- embeddings.py           # Lazy SentenceTransformer bi-encoder loader
 |   |   |-- fusion.py               # Reciprocal Rank Fusion (k=60)
-|   |   |-- reranker.py             # TemporalReranker with relevance guard
+|   |   |-- reranker.py             # TemporalReranker (CE + Hybrid + Date fit + noise guard)
 |   |   `-- vector_store.py         # Persistent ChromaDB wrapper (telemetry disabled)
 |   |-- schemas/                    # Pydantic models for chunk, dashboard, decision, document, query
 |   |-- services/                   # Orchestration (ingest, search, decision, settings, reconciliation)
@@ -221,8 +365,14 @@ WhyThen/
 |   |   |-- database.py             # SQLite schema, FTS5 triggers, safe column migrations
 |   |   `-- repositories.py         # Document, Chunk (including FTS5 BM25), and Job repositories
 |   |-- config.py                   # WHYTHEN_* environment settings
+|   |-- observability.py            # ContextVar request ID, JSON logging, MetricsRegistry, Prometheus export
 |   `-- security.py                 # Path sandboxing, extension allowlist, filename sanitization, size cap
 |-- docs/
+|   |-- BENCHMARKS.md               # Standalone benchmark report with figures and analysis
+|   |-- benchmarks/
+|   |   |-- figures/                # Pipeline diagram and latency/throughput PNG charts
+|   |   |-- inference_benchmark.json
+|   |   `-- inference_benchmark.md
 |   |-- screenshots/                # Application screenshots embedded in this README
 |   |-- WhyThen_Project_Brief.md
 |   `-- WhyThen_Technical_Architecture.md
@@ -241,7 +391,9 @@ WhyThen/
 |   |-- package.json
 |   `-- vite.config.ts              # /api and /health proxy to http://127.0.0.1:8000
 |-- sample_notes/                   # 8 sample ADRs and sprint notes for immediate testing
-|-- tests/                          # Unit, integration, regression, smoke, and live Ollama tests
+|-- scripts/
+|   `-- benchmark_inference.py      # Reproducible retrieval + streaming LLM benchmark CLI
+|-- tests/                          # Unit, integration, regression, telemetry, and live Ollama tests
 |-- ui/streamlit_app.py             # Legacy Streamlit MVP interface
 |-- .env.example                    # Environment configuration template
 |-- package.json                    # Root convenience scripts (Windows paths for backend/pytest)
@@ -324,16 +476,23 @@ Backend settings are loaded from environment variables (or `.env`) with the `WHY
 | `WHYTHEN_DATA_DIR` | `data` | Root directory for local runtime storage |
 | `WHYTHEN_SQLITE_PATH` | `data/sqlite/whythen.db` | Path to the SQLite database file |
 | `WHYTHEN_CHROMA_DIR` | `data/chroma` | Directory for ChromaDB persistent storage |
-| `WHYTHEN_EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence Transformers model name |
+| `WHYTHEN_EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence Transformers bi-encoder model name |
+| `WHYTHEN_RERANKER_ENABLED` | `true` | Enable or disable neural cross-encoder re-ranking |
+| `WHYTHEN_RERANKER_MODEL` | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Local Sentence Transformers CrossEncoder model |
+| `WHYTHEN_RERANKER_TOP_K` | `20` | Maximum fused candidates scored by the cross-encoder |
+| `WHYTHEN_RERANKER_WEIGHT` | `0.60` | Blend weight for cross-encoder score inside content relevance |
 | `WHYTHEN_LLM_PROVIDER` | `ollama` | LLM backend: `ollama`, `openai`, or `mock` |
 | `WHYTHEN_LLM_MODEL` | `llama3.2` | Model tag for Ollama or model name for OpenAI-compatible API |
 | `WHYTHEN_OLLAMA_BASE_URL` | `http://localhost:11434` | Local Ollama server base URL |
 | `WHYTHEN_OPENAI_API_KEY` | *(empty)* | API key (only used when `WHYTHEN_LLM_PROVIDER=openai`) |
 | `WHYTHEN_OPENAI_BASE_URL` | *(empty)* | Optional custom OpenAI-compatible endpoint (defaults to `https://api.openai.com/v1`) |
+| `WHYTHEN_LLM_TEMPERATURE` | `0.0` | Sampling temperature for Ollama and OpenAI requests |
+| `WHYTHEN_LLM_SEED` | `42` | Random seed passed for reproducible generation |
+| `WHYTHEN_LLM_MAX_RETRIES` | `2` | Max transport retries on transient HTTP (`429`/`5xx`) or timeout errors |
+| `WHYTHEN_LLM_SCHEMA_RETRIES` | `2` | Max validation-feedback JSON repair retries for structured output |
+| `WHYTHEN_LLM_RETRY_BACKOFF_SECONDS` | `0.5` | Base exponential backoff delay between transient transport retries |
 
 Additional runtime preferences saved from the Settings screen are persisted to `data/settings.json` (git-ignored): `ollama_base_url`, `llm_model`, `embedding_model`, `knowledge_base_dir`, `upload_dir`, `top_k`, `timezone`, `chunk_size`, `chunk_overlap`, `semantic_weight`, `keyword_weight`, `temporal_weight`, and `relevance_threshold`.
-
-Note: On startup, `app/config.py` reads `.env` defaults; changing settings through `/api/settings` updates `data/settings.json` and the in-memory `settings` object for the running process.
 
 ---
 
@@ -426,12 +585,14 @@ All application routes are mounted under `/api` (with `/health` also exposed at 
 | `GET` | `/api/ingest/jobs/{job_id}` | Poll background ingestion job status and progress | `200`, `404` |
 | `GET` | `/api/ingest/documents` | Paginated list of indexed documents (`limit` 1-500, `offset` >= 0) | `200` |
 | `DELETE` | `/api/ingest/documents/{doc_id}` | Delete a document from SQLite, ChromaDB, and managed `data/uploads` if applicable | `200`, `404` |
-| `POST` | `/api/search` | Hybrid search returning ranked `SourceCitation` items | `200`, `500` |
+| `POST` | `/api/search` | Hybrid + cross-encoder search returning ranked `SourceCitation` items | `200`, `500` |
 | `POST` | `/api/ask` | Grounded Q&A returning `answer`, `coverage`, `sources`, `timeline`, `limitations` | `200`, `500` |
 | `GET` | `/api/decisions/timeline` | Reconstruct chronological timeline (`topic`, optional `date_from`, `date_to`) | `200`, `500` |
 | `GET` | `/api/settings` | Read current settings (`data/settings.json` or defaults) | `200` |
 | `POST` | `/api/settings` | Validate and persist settings; indicates whether re-indexing is required | `200`, `400` |
 | `POST` | `/api/settings/reindex` | Reset ChromaDB collection and re-index all registered documents on disk | `200`, `500` |
+| `GET` | `/api/metrics` | In-memory JSON observability snapshot (HTTP, retrieval, LLM, structured output) | `200` |
+| `GET` | `/api/metrics/prometheus` | Prometheus text exposition format (`0.0.4`, `whythen_*` metrics) | `200` |
 
 ### Quick API Examples (PowerShell)
 
@@ -444,7 +605,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/ingest/folder `
   -ContentType "application/json" `
   -Body '{"folder_path":"sample_notes"}'
 
-# Hybrid search with optional date bounds
+# Hybrid + cross-encoder search with optional date bounds
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/search `
   -ContentType "application/json" `
   -Body '{"text":"ChromaDB vs FAISS","date_from":"2026-01-01","date_to":"2026-12-31","limit":5}'
@@ -488,7 +649,7 @@ Scan `sample_notes` from the **Knowledge Sources** screen (or via `POST /api/ing
 
 ## Security and Privacy Model
 
-- **Local-First Defaults**: Uses local SQLite, persistent ChromaDB with `anonymized_telemetry=False`, local Sentence Transformers embeddings, and localhost Ollama. No cloud calls occur unless `WHYTHEN_LLM_PROVIDER` is explicitly switched to `openai`.
+- **Local-First Defaults**: Uses local SQLite, persistent ChromaDB with `anonymized_telemetry=False`, local Sentence Transformers bi-encoder/cross-encoder models, and localhost Ollama. No cloud calls occur unless `WHYTHEN_LLM_PROVIDER` is explicitly switched to `openai`.
 - **Restricted CORS**: `app/api/main.py` allows only `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:3000`, and `http://127.0.0.1:3000`.
 - **Directory Sandboxing**: `validate_safe_directory` in `app/security.py` resolves symlinks, rejects empty or non-existent paths, prohibits filesystem roots (such as `/` or `C:\`), and blocks sensitive/system folders (`.ssh`, `.aws`, `.gnupg`, `.git`, `Windows`, `System32`, `Program Files`, `etc`, `var`, `proc`, `sys`, `bin`, `sbin`).
 - **Upload Hardening**: `sanitize_upload_filename` strips path traversal prefixes, restricts extensions to `.md`, `.markdown`, `.txt`, and `.pdf`, sanitizes filename characters, truncates overly long stems, and prepends a unique 8-character hex prefix. `validate_file_size` enforces a 25 MB maximum per uploaded file.
@@ -499,20 +660,23 @@ Scan `sample_notes` from the **Knowledge Sources** screen (or via `POST /api/ing
 
 ## Testing and Verification
 
-Run the automated backend tests, frontend checks, or live smoke test:
+Run automated backend tests, benchmarks, frontend builds, or live smoke verification:
 
 ```powershell
-# Backend unit, integration, and regression tests (excludes requiring manual inspection)
-.\.venv\Scripts\pytest -v
+# Fast unit tests (schemas, retries, observability, telemetry, cross-encoder; no Ollama needed)
+uv run pytest tests/test_structured_retries.py tests/test_observability.py tests/test_cross_encoder_reranker.py tests/test_llm_telemetry.py -v
 
-# Individual targeted suites
-.\.venv\Scripts\pytest tests/test_storage.py tests/test_ingestion.py tests/test_retrieval_and_qa.py tests/test_timeline_classification.py tests/test_regression_blockers.py -v
+# Core storage, ingestion, timeline, and end-to-end retrieval/QA suite
+uv run pytest tests/test_storage.py tests/test_ingestion.py tests/test_timeline_classification.py tests/test_retrieval_and_qa.py -v
+
+# Reproducible retrieval + streaming LLM benchmark (writes docs/benchmarks/*)
+uv run python scripts/benchmark_inference.py --model llama3.2 --warm-runs 3 --retrieval-runs 3 --max-tokens 128
 
 # Live Ollama Q&A test (requires Ollama running with the configured model)
-.\.venv\Scripts\pytest tests/test_live_ollama_qa.py -v -s
+uv run pytest tests/test_live_ollama_qa.py -v -s
 
 # End-to-end API and SPA smoke test (requires backend running on http://127.0.0.1:8000)
-.\.venv\Scripts\python tests/smoke_verify.py
+uv run python tests/smoke_verify.py
 
 # Frontend type-check, production build, and lint
 cd frontend
@@ -527,22 +691,27 @@ Note: `tests/test_regression_blockers.py` uses `FastAPI TestClient` against the 
 ## Troubleshooting and Known Limitations
 
 - **Ollama shows `Unreachable`**: Ensure Ollama is running (`ollama serve`) and the model tag configured in Settings is pulled (`ollama pull llama3.2`). Check `GET /api/health` to verify both `database` and `ollama` status fields.
-- **Slow LLM responses on CPU**: Local CPU inference with `llama3.2` can take over 60 seconds per request. `frontend/src/services/api.ts` configures a 180-second Axios timeout, and `app/generation/llm.py` uses a 180-second `httpx` timeout for Ollama. Note that the timeout error string in `frontend/src/lib/utils.ts` currently displays "after 60 seconds" even though Axios waits 180 seconds.
+- **First-run cross-encoder download**: On first search, `cross-encoder/ms-marco-MiniLM-L-6-v2` downloads into the local HuggingFace cache. If offline without a cached copy, WhyThen logs a warning once and automatically falls back to bi-encoder + BM25 + temporal ranking. Set `WHYTHEN_RERANKER_ENABLED=false` to bypass cross-encoder latency (~1.3s P50 on CPU).
+- **Slow LLM responses on CPU**: Local CPU inference with `llama3.2` generates at `~7.4–8.4 tok/s`, so 128 tokens takes ~17–28 seconds. `frontend/src/services/api.ts` configures a 180-second Axios timeout and `app/generation/llm.py` defaults to a 180-second timeout for Ollama. Note that `frontend/src/lib/utils.ts` still prints "after 60 seconds" in its timeout message string.
 - **Frontend cannot reach backend in dev mode**: Confirm FastAPI is listening on `http://127.0.0.1:8000` (which `frontend/vite.config.ts` proxies `/api` and `/health` to).
 - **Changing embedding model or chunk boundaries**: After changing `embedding_model`, `chunk_size`, or `chunk_overlap` in Settings, click **Trigger Full Re-index** (or call `POST /api/settings/reindex`) so ChromaDB vectors match the new model dimensions and chunk boundaries.
 - **PDF uploads in the browser UI**: The backend parser (`app/ingestion/parsers.py`) and security allowlist (`app/security.py`) support `.md`, `.markdown`, `.txt`, and `.pdf` (via PyMuPDF). The browser file picker in `KnowledgeSourcesView.tsx` currently filters to `.md` and `.txt`, so ingest `.pdf` notes via local folder scanning or `POST /api/ingest/upload`.
-- **Current behavior of runtime knobs**:
+- **Current behavior of runtime knobs and structured output**:
   - `chunk_size` and `chunk_overlap` are labeled in characters in the Settings UI, while `app/ingestion/chunker.py` passes them as word-window targets (`target_words` and `overlap_words`).
-  - `SearchService.ask` currently runs standard hybrid retrieval with `limit=5` regardless of the UI `answer_mode` tab (`standard`, `decision_history`, `unfinished_plans`). Full dedicated timeline reconstruction is served by `GET /api/decisions/timeline`.
-  - Per-request weights (`semantic_weight`, `keyword_weight`, `temporal_weight`) saved in `data/settings.json` are persisted for configuration; `TemporalReranker` currently uses default weights `0.50 / 0.30 / 0.20` unless instantiated with overrides.
+  - `SearchService.search()` currently hydrates chunks one-by-one (`get_by_id` loop) and uses `TemporalReranker`'s default weights (`0.50 / 0.30 / 0.20` + `0.60` cross-encoder weight) rather than reading per-request/Settings weight overrides.
+  - `SearchService.ask()` runs standard hybrid retrieval with `limit=5` regardless of the UI `answer_mode` tab (`standard`, `decision_history`, `unfinished_plans`). Full dedicated timeline reconstruction is served by `GET /api/decisions/timeline`.
+  - Even with `temperature=0.0`, `seed=42`, and `format=schema`, local `llama3.2` on CPU can show minor phrasing variance across identical calls and may emit `event_date: null` unless backfilled from cited chunk metadata.
+  - Metrics in `app/observability.py` are held in memory (reset on process restart); scrape `/api/metrics/prometheus` for persistent historical dashboards.
 
 ---
 
 ## Roadmap
 
-Planned post-MVP enhancements documented in `sample_notes/2026-10-30_sprint_review_unfinished_plans.md`:
+Planned enhancements based on `sample_notes/2026-10-30_sprint_review_unfinished_plans.md` and benchmark findings:
 
-- **Server-Sent Events (SSE) Streaming**: Real-time token streaming for LLM answers instead of waiting for synchronous `POST /api/ask` responses.
+- **Server-Sent Events (SSE) Streaming**: Stream LLM tokens to `/api/ask` in real time to cut perceived latency dramatically on CPU.
+- **Timeline `event_date` Backfill**: Populate `null` milestone dates returned by the LLM from their cited chunk's extracted `event_date`.
+- **Batched Chunk Hydration & Reranker Tuning**: Replace per-ID SQLite fetches with a batched `WHERE id IN (...)` query and lower/quantize `cross_encoder` overhead on CPU.
 - **Enhanced PDF Table Parsing**: OCR and table boundary detection layered onto PyMuPDF for financial and tabular notes.
 - **Decision Export**: Export reconstructed decision timelines to formatted Markdown or PDF reports.
 - **Voice Dictation**: Offline desktop audio capture for rapid note ingestion.

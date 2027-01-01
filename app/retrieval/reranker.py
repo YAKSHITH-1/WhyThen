@@ -8,10 +8,12 @@ class TemporalReranker:
         semantic_weight: float = 0.50,
         keyword_weight: float = 0.30,
         temporal_weight: float = 0.20,
+        cross_encoder_weight: float = 0.60,
     ):
         self.semantic_weight = semantic_weight
         self.keyword_weight = keyword_weight
         self.temporal_weight = temporal_weight
+        self.cross_encoder_weight = cross_encoder_weight
 
     def calculate_temporal_fit(
         self,
@@ -47,12 +49,19 @@ class TemporalReranker:
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
         limit: int = 10,
+        cross_encoder_scores: Optional[Dict[str, float]] = None,
+        cross_encoder_weight: Optional[float] = None,
     ) -> List[SourceCitation]:
         # Normalize sparse scores to [0, 1]
         max_sparse = max(sparse_scores.values()) if sparse_scores else 1.0
         min_sparse = min(sparse_scores.values()) if sparse_scores else 0.0
         sparse_range = max_sparse - min_sparse if max_sparse > min_sparse else 1.0
 
+        ce_weight = (
+            self.cross_encoder_weight
+            if cross_encoder_weight is None
+            else max(0.0, min(1.0, cross_encoder_weight))
+        )
         ranked_citations: List[SourceCitation] = []
 
         for chunk_id, chunk in chunks.items():
@@ -64,21 +73,47 @@ class TemporalReranker:
             sem_score = dense_scores.get(chunk_id, 0.0)
             raw_sparse = sparse_scores.get(chunk_id, 0.0)
             norm_sparse = (raw_sparse - min_sparse) / sparse_range if chunk_id in sparse_scores else 0.0
+            ce_score = (
+                cross_encoder_scores.get(chunk_id)
+                if cross_encoder_scores is not None
+                else None
+            )
 
             # Guard: Never allow temporal or source quality to elevate semantically/lexically irrelevant chunks
             base_relevance = 0.65 * sem_score + 0.35 * norm_sparse
-            if base_relevance < 0.20 and (sem_score < 0.25 and norm_sparse < 0.10):
-                continue
+            if ce_score is not None:
+                if ce_score < 0.05 and base_relevance < 0.20:
+                    continue
+                if (
+                    base_relevance < 0.20
+                    and sem_score < 0.25
+                    and norm_sparse < 0.10
+                    and ce_score < 0.35
+                ):
+                    continue
+            else:
+                if base_relevance < 0.20 and (sem_score < 0.25 and norm_sparse < 0.10):
+                    continue
 
             temporal_fit = self.calculate_temporal_fit(
                 chunk.event_date, date_from, date_to, chunk.date_confidence
             )
 
-            final_score = (
-                self.semantic_weight * sem_score
-                + self.keyword_weight * norm_sparse
-                + self.temporal_weight * temporal_fit
-            )
+            if ce_score is not None:
+                non_temp_sum = self.semantic_weight + self.keyword_weight
+                hybrid_base = (
+                    (self.semantic_weight * sem_score + self.keyword_weight * norm_sparse) / non_temp_sum
+                    if non_temp_sum > 0
+                    else 0.0
+                )
+                content_score = ce_weight * ce_score + (1.0 - ce_weight) * hybrid_base
+                final_score = (1.0 - self.temporal_weight) * content_score + self.temporal_weight * temporal_fit
+            else:
+                final_score = (
+                    self.semantic_weight * sem_score
+                    + self.keyword_weight * norm_sparse
+                    + self.temporal_weight * temporal_fit
+                )
 
             excerpt = chunk.text
             if len(excerpt) > 400:

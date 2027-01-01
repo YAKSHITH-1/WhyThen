@@ -1,20 +1,35 @@
-import json
+import logging
 import re
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 from app.schemas.chunk import ChunkRecord, SourceCitation
-from app.schemas.decision import DecisionTimelineItem, DecisionTimelineResponse
+from app.schemas.decision import (
+    DecisionTimelineItem,
+    DecisionTimelineResponse,
+    LLMDecisionTimelineOutput,
+)
 from app.generation.llm import LLMClient, llm_client
 from app.generation.prompts import DECISION_SYNTHESIS_SYSTEM_PROMPT
+from app.observability import log_event
+
+logger = logging.getLogger(__name__)
 
 
 class DecisionTimelineBuilder:
     def __init__(self, client: LLMClient = llm_client):
         self.client = client
+        self.last_generation_metadata: Optional[Dict[str, Any]] = None
 
     def build_timeline(
         self, topic: str, chunks: List[ChunkRecord]
     ) -> DecisionTimelineResponse:
         if not chunks:
+            self.last_generation_metadata = {
+                "attempts": 0,
+                "repair_retries": 0,
+                "schema_validated": False,
+                "used_fallback": False,
+                "validation_errors": [],
+            }
             return DecisionTimelineResponse(
                 topic=topic,
                 summary=f"No recorded notes or decisions found for '{topic}'.",
@@ -46,20 +61,20 @@ class DecisionTimelineBuilder:
             f"Extract the decision timeline in the requested JSON format."
         )
 
-        raw_output = self.client.generate(DECISION_SYNTHESIS_SYSTEM_PROMPT, user_prompt)
+        gen_result = self.client.generate_structured(
+            DECISION_SYNTHESIS_SYSTEM_PROMPT,
+            user_prompt,
+            LLMDecisionTimelineOutput,
+        )
+        self.last_generation_metadata = gen_result.to_metadata()
 
-        # Attempt JSON parse
-        try:
-            # Extract JSON block if surrounded by markdown code fences
-            json_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw_output, re.DOTALL)
-            json_text = json_match.group(1) if json_match else raw_output.strip()
-            data = json.loads(json_text)
-
+        if gen_result.parsed is not None:
+            parsed = gen_result.parsed
             timeline_items = []
-            for item in data.get("timeline", []):
+            for item in parsed.timeline:
                 cited_chunks = [
                     chunk_dict[cid]
-                    for cid in item.get("citation_ids", [])
+                    for cid in item.citation_ids
                     if cid in chunk_dict
                 ]
                 citations = [
@@ -76,24 +91,31 @@ class DecisionTimelineBuilder:
 
                 timeline_items.append(
                     DecisionTimelineItem(
-                        event_date=item.get("event_date"),
-                        decision=item.get("decision", ""),
-                        chosen_option=item.get("chosen_option"),
-                        rationale=item.get("rationale"),
-                        status_or_relation=item.get("status_or_relation", "initial_choice"),
+                        event_date=item.event_date,
+                        decision=item.decision,
+                        chosen_option=item.chosen_option,
+                        rationale=item.rationale,
+                        status_or_relation=item.status_or_relation,
                         citations=citations,
                     )
                 )
 
             return DecisionTimelineResponse(
-                topic=data.get("topic", topic),
-                summary=data.get("summary", ""),
+                topic=parsed.topic,
+                summary=parsed.summary,
                 timeline=timeline_items,
-                unresolved_questions=data.get("unresolved_questions", []),
+                unresolved_questions=parsed.unresolved_questions,
             )
-        except Exception:
-            # Fallback to structural heuristic timeline extraction
-            return self._heuristic_fallback(topic, sorted_chunks)
+
+        log_event(
+            logger,
+            "timeline_heuristic_fallback",
+            level=logging.WARNING,
+            topic=topic,
+            attempts=gen_result.attempts,
+            errors=gen_result.validation_errors,
+        )
+        return self._heuristic_fallback(topic, sorted_chunks)
 
     def _classify_relation(self, heading: Optional[str], text: str) -> str:
         """Classify relationship from explicit document structure and semantic cues without relying on chronological order alone."""

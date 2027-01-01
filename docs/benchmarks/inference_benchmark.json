@@ -1,0 +1,382 @@
+{
+  "environment": {
+    "timestamp_utc": "2027-01-01T17:47:40.909651+00:00",
+    "os": "Windows 11 (AMD64)",
+    "python": "3.13.14",
+    "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logical_cores": 12,
+    "embedding_model": "all-MiniLM-L6-v2",
+    "reranker_enabled": true,
+    "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "reranker_top_k": 20,
+    "llm_model": "llama3.2",
+    "ollama_base_url": "http://localhost:11434",
+    "ollama_version": "0.40.16",
+    "model_details": {
+      "family": "llama",
+      "parameter_size": "3.2B",
+      "quantization_level": "Q4_K_M"
+    }
+  },
+  "retrieval": {
+    "cold_run": {
+      "query": "Why did we migrate away from Streamlit to React?",
+      "candidates": 20,
+      "returned": 4,
+      "embed_ms": 2000.21,
+      "dense_ms": 111.85,
+      "fts_ms": 8.23,
+      "rrf_ms": 0.06,
+      "fetch_ms": 80.84,
+      "cross_encoder_ms": 4363.23,
+      "rerank_ms": 0.18,
+      "total_ms": 6564.67
+    },
+    "warm_run_count": 9,
+    "stages": {
+      "embed_ms": {
+        "min": 13.97,
+        "mean": 17.41,
+        "p50": 17.5,
+        "p95": 21.35,
+        "max": 21.96,
+        "stdev": 2.73
+      },
+      "dense_ms": {
+        "min": 3.82,
+        "mean": 5.16,
+        "p50": 5.22,
+        "p95": 6.16,
+        "max": 6.19,
+        "stdev": 0.81
+      },
+      "fts_ms": {
+        "min": 3.75,
+        "mean": 4.5,
+        "p50": 4.39,
+        "p95": 5.76,
+        "max": 5.78,
+        "stdev": 0.78
+      },
+      "rrf_ms": {
+        "min": 0.02,
+        "mean": 0.04,
+        "p50": 0.03,
+        "p95": 0.05,
+        "max": 0.05,
+        "stdev": 0.01
+      },
+      "fetch_ms": {
+        "min": 58.66,
+        "mean": 70.46,
+        "p50": 68.04,
+        "p95": 87.91,
+        "max": 88.11,
+        "stdev": 10.47
+      },
+      "cross_encoder_ms": {
+        "min": 891.57,
+        "mean": 1232.83,
+        "p50": 1290.39,
+        "p95": 1504.05,
+        "max": 1541.45,
+        "stdev": 236.21
+      },
+      "rerank_ms": {
+        "min": 0.06,
+        "mean": 0.09,
+        "p50": 0.09,
+        "p95": 0.14,
+        "max": 0.16,
+        "stdev": 0.03
+      },
+      "total_ms": {
+        "min": 979.94,
+        "mean": 1330.52,
+        "p50": 1370.73,
+        "p95": 1623.55,
+        "max": 1662.14,
+        "stdev": 244.53
+      }
+    }
+  },
+  "llm": {
+    "options": {
+      "temperature": 0.0,
+      "seed": 42,
+      "num_predict": 128
+    },
+    "cold_run": {
+      "provider": "ollama",
+      "model": "llama3.2",
+      "prompt_tokens": 49,
+      "completion_tokens": 78,
+      "prompt_eval_ms": 892.82,
+      "eval_ms": 9778.96,
+      "load_ms": 8193.41,
+      "total_ms": 18919.61,
+      "ttft_ms": 11653.52,
+      "prompt_eval_tok_per_sec": 54.88,
+      "eval_tok_per_sec": 7.98,
+      "streamed": true,
+      "error": null
+    },
+    "workloads": {
+      "short_qa": {
+        "runs": [
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 49,
+            "completion_tokens": 85,
+            "prompt_eval_ms": 245.59,
+            "eval_ms": 10067.85,
+            "load_ms": 45.14,
+            "total_ms": 10393.67,
+            "ttft_ms": 2791.72,
+            "prompt_eval_tok_per_sec": 199.52,
+            "eval_tok_per_sec": 8.44,
+            "streamed": true,
+            "error": null
+          },
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 49,
+            "completion_tokens": 85,
+            "prompt_eval_ms": 236.38,
+            "eval_ms": 10809.33,
+            "load_ms": 11.3,
+            "total_ms": 11075.53,
+            "ttft_ms": 2635.64,
+            "prompt_eval_tok_per_sec": 207.29,
+            "eval_tok_per_sec": 7.86,
+            "streamed": true,
+            "error": null
+          },
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 49,
+            "completion_tokens": 85,
+            "prompt_eval_ms": 181.31,
+            "eval_ms": 9869.23,
+            "load_ms": 8.5,
+            "total_ms": 10063.52,
+            "ttft_ms": 2596.41,
+            "prompt_eval_tok_per_sec": 270.25,
+            "eval_tok_per_sec": 8.61,
+            "streamed": true,
+            "error": null
+          }
+        ],
+        "summary": {
+          "prompt_tokens_mean": 49,
+          "completion_tokens_mean": 85,
+          "ttft_ms": {
+            "min": 2596.41,
+            "mean": 2674.59,
+            "p50": 2635.64,
+            "p95": 2776.11,
+            "max": 2791.72,
+            "stdev": 103.32
+          },
+          "total_ms": {
+            "min": 10063.52,
+            "mean": 10510.91,
+            "p50": 10393.67,
+            "p95": 11007.34,
+            "max": 11075.53,
+            "stdev": 516.09
+          },
+          "prompt_eval_tok_per_sec": {
+            "min": 199.52,
+            "mean": 225.69,
+            "p50": 207.29,
+            "p95": 263.95,
+            "max": 270.25,
+            "stdev": 38.79
+          },
+          "eval_tok_per_sec": {
+            "min": 7.86,
+            "mean": 8.3,
+            "p50": 8.44,
+            "p95": 8.59,
+            "max": 8.61,
+            "stdev": 0.39
+          }
+        }
+      },
+      "rag_qa_5_chunks": {
+        "runs": [
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 801,
+            "completion_tokens": 128,
+            "prompt_eval_ms": 11422.82,
+            "eval_ms": 16142.44,
+            "load_ms": 65.56,
+            "total_ms": 27683.33,
+            "ttft_ms": 13920.9,
+            "prompt_eval_tok_per_sec": 70.12,
+            "eval_tok_per_sec": 7.93,
+            "streamed": true,
+            "error": null
+          },
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 801,
+            "completion_tokens": 128,
+            "prompt_eval_ms": 248.86,
+            "eval_ms": 17549.15,
+            "load_ms": 11.18,
+            "total_ms": 17817.81,
+            "ttft_ms": 2640.78,
+            "prompt_eval_tok_per_sec": 3218.64,
+            "eval_tok_per_sec": 7.29,
+            "streamed": true,
+            "error": null
+          },
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 801,
+            "completion_tokens": 128,
+            "prompt_eval_ms": 300.87,
+            "eval_ms": 17280.23,
+            "load_ms": 25.69,
+            "total_ms": 17615.13,
+            "ttft_ms": 2710.22,
+            "prompt_eval_tok_per_sec": 2662.27,
+            "eval_tok_per_sec": 7.41,
+            "streamed": true,
+            "error": null
+          }
+        ],
+        "summary": {
+          "prompt_tokens_mean": 801,
+          "completion_tokens_mean": 128,
+          "ttft_ms": {
+            "min": 2640.78,
+            "mean": 6423.97,
+            "p50": 2710.22,
+            "p95": 12799.83,
+            "max": 13920.9,
+            "stdev": 6492.63
+          },
+          "total_ms": {
+            "min": 17615.13,
+            "mean": 21038.76,
+            "p50": 17817.81,
+            "p95": 26696.78,
+            "max": 27683.33,
+            "stdev": 5755.26
+          },
+          "prompt_eval_tok_per_sec": {
+            "min": 70.12,
+            "mean": 1983.68,
+            "p50": 2662.27,
+            "p95": 3163.0,
+            "max": 3218.64,
+            "stdev": 1680.38
+          },
+          "eval_tok_per_sec": {
+            "min": 7.29,
+            "mean": 7.54,
+            "p50": 7.41,
+            "p95": 7.88,
+            "max": 7.93,
+            "stdev": 0.34
+          }
+        }
+      },
+      "timeline_json": {
+        "runs": [
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 717,
+            "completion_tokens": 128,
+            "prompt_eval_ms": 9219.61,
+            "eval_ms": 16118.63,
+            "load_ms": 9.49,
+            "total_ms": 25433.28,
+            "ttft_ms": 11761.2,
+            "prompt_eval_tok_per_sec": 77.77,
+            "eval_tok_per_sec": 7.94,
+            "streamed": true,
+            "error": null
+          },
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 717,
+            "completion_tokens": 128,
+            "prompt_eval_ms": 249.07,
+            "eval_ms": 16644.02,
+            "load_ms": 8.94,
+            "total_ms": 16909.55,
+            "ttft_ms": 2647.84,
+            "prompt_eval_tok_per_sec": 2878.73,
+            "eval_tok_per_sec": 7.69,
+            "streamed": true,
+            "error": null
+          },
+          {
+            "provider": "ollama",
+            "model": "llama3.2",
+            "prompt_tokens": 717,
+            "completion_tokens": 128,
+            "prompt_eval_ms": 238.26,
+            "eval_ms": 17070.97,
+            "load_ms": 10.1,
+            "total_ms": 17326.18,
+            "ttft_ms": 2630.44,
+            "prompt_eval_tok_per_sec": 3009.34,
+            "eval_tok_per_sec": 7.5,
+            "streamed": true,
+            "error": null
+          }
+        ],
+        "summary": {
+          "prompt_tokens_mean": 717,
+          "completion_tokens_mean": 128,
+          "ttft_ms": {
+            "min": 2630.44,
+            "mean": 5679.83,
+            "p50": 2647.84,
+            "p95": 10849.86,
+            "max": 11761.2,
+            "stdev": 5266.63
+          },
+          "total_ms": {
+            "min": 16909.55,
+            "mean": 19889.67,
+            "p50": 17326.18,
+            "p95": 24622.57,
+            "max": 25433.28,
+            "stdev": 4805.42
+          },
+          "prompt_eval_tok_per_sec": {
+            "min": 77.77,
+            "mean": 1988.61,
+            "p50": 2878.73,
+            "p95": 2996.28,
+            "max": 3009.34,
+            "stdev": 1656.13
+          },
+          "eval_tok_per_sec": {
+            "min": 7.5,
+            "mean": 7.71,
+            "p50": 7.69,
+            "p95": 7.92,
+            "max": 7.94,
+            "stdev": 0.22
+          }
+        }
+      }
+    }
+  }
+}

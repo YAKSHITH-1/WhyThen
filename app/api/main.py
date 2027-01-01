@@ -1,5 +1,8 @@
 from contextlib import asynccontextmanager
+import logging
 from pathlib import Path
+import time
+import uuid
 from fastapi import FastAPI, APIRouter, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -7,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 import httpx
 
 from app.config import settings
+from app.observability import log_event, metrics_registry, request_id_var
 from app.storage.database import db_manager
 from app.services.reconciliation_service import reconciliation_service
 from app.api.routes_dashboard import router as dashboard_router
@@ -14,6 +18,9 @@ from app.api.routes_ingest import router as ingest_router
 from app.api.routes_search import router as search_router
 from app.api.routes_decisions import router as decisions_router
 from app.api.routes_settings import router as settings_router
+from app.api.routes_observability import router as observability_router
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -47,6 +54,37 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def observability_middleware(request: Request, call_next):
+    req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+    token = request_id_var.set(req_id)
+    t0 = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        response.headers["X-Request-ID"] = req_id
+        return response
+    finally:
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        path = request.url.path
+        if not path.startswith("/assets/"):
+            route_obj = request.scope.get("route")
+            route_label = getattr(route_obj, "path", path)
+            metrics_registry.record_request(request.method, route_label, status_code, latency_ms)
+            if path.startswith("/api/") or path == "/health":
+                log_event(
+                    logger,
+                    "http_request",
+                    level=logging.WARNING if status_code >= 400 else logging.INFO,
+                    method=request.method,
+                    route=route_label,
+                    status_code=status_code,
+                    latency_ms=latency_ms,
+                )
+        request_id_var.reset(token)
 
 
 def check_health_status() -> dict:
@@ -91,6 +129,7 @@ api_router.include_router(ingest_router)
 api_router.include_router(search_router)
 api_router.include_router(decisions_router)
 api_router.include_router(settings_router)
+api_router.include_router(observability_router)
 
 app.include_router(api_router)
 
